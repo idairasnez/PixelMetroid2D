@@ -2,6 +2,7 @@ using System;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(Rigidbody2D))]
 public class MovimientoJugador : MonoBehaviour
@@ -47,6 +48,13 @@ public class MovimientoJugador : MonoBehaviour
     [SerializeField] private Canvas canvasInterfaz;
 
     private ControlHUD hud;
+    private ControlDatos controlDatos;
+
+    [Header("Audio")]
+    [SerializeField] private AudioClip saltoSonido;
+    [SerializeField] private AudioClip vidasSonido;
+    private AudioSource efectoSonido;
+
 
 
     public int Vidas => vidas;
@@ -71,6 +79,14 @@ public class MovimientoJugador : MonoBehaviour
             Debug.LogError("El jugador no tiene asignado el objeto Sprite Renderer.");
 
         tiempoInicio = Time.time;
+
+        controlDatos = ControlDatos.Instancia;
+        if (controlDatos == null)
+        {
+            Debug.LogError("Añade Control Datos al nivel");
+        }
+        else
+            controlDatos.ReiniciarPartida();
 
         inicializarHud();
     }
@@ -201,6 +217,9 @@ public class MovimientoJugador : MonoBehaviour
         if (saltoPendiente)
         {
             fisica.AddForce(Vector2.up * fuerzaImpulso, ForceMode2D.Impulse);
+
+            if (saltoSonido != null)
+                efectoSonido.PlayOneShot(saltoSonido);
         }
 
         saltoPendiente = false;
@@ -247,6 +266,9 @@ public class MovimientoJugador : MonoBehaviour
         vulnerable = false;
         vidas--;
 
+        if (vidasSonido != null)
+            efectoSonido.PlayOneShot(vidasSonido);
+
         hud.SetVidas(vidas);
 
         if(renderizador != null)
@@ -272,7 +294,24 @@ public class MovimientoJugador : MonoBehaviour
 
     private void FinJuego()
     {
-        Debug.Log("Juego finalizado.");
-        gameObject.SetActive(false);
+        if (controlDatos == null)
+        {
+            Debug.LogError("Falta el objeto Control Datos para poder guardar el resultado de la partida", this);
+            return;
+        }
+
+        controlDatos.GuardarResultado(false, 0);
+        SceneManager.LoadScene("FinNivel");
+
+    }
+
+    public void Victoria()
+    {
+        puntuacion = vidas * 100 + Mathf.Max(0, tiempoLimiteNivel - tiempoEmpleado);
+        saltoPendiente = false;
+        fisica.linearVelocity = Vector2.zero;
+
+        controlDatos.GuardarResultado(true, puntuacion);
+        SceneManager.LoadScene("FinNivel");
     }
 }
