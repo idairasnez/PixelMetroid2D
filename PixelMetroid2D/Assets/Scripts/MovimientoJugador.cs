@@ -62,12 +62,16 @@ public class MovimientoJugador : MonoBehaviour
     [SerializeField, Min(0.01f)] private float segundosInvulnerable = 1f;
     private bool vulnerable = true;
 
+    // Velocidad de la plataforma (móvil o ascensor) sobre la que está el jugador.
+    private Vector2 velocidadPlataforma;
+
 
     private void Awake()
     {
         fisica = GetComponent<Rigidbody2D>();
         renderizador = GetComponent <SpriteRenderer>();
         animador = GetComponent<Animator>();
+        efectoSonido = GetComponent<AudioSource>();
     }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -142,6 +146,10 @@ public class MovimientoJugador : MonoBehaviour
 
         estaTocandoSuelo = hit.collider != null;
 
+        // Si estamos sobre una plataforma que se mueve, nos movemos con ella.
+        IPlataformaMovil plataforma = estaTocandoSuelo ? hit.collider.GetComponentInParent<IPlataformaMovil>() : null;
+        velocidadPlataforma = plataforma != null ? plataforma.Velocidad : Vector2.zero;
+
         Color colorRayo = estaTocandoSuelo ? Color.green : Color.red;
 
         Debug.DrawRay(transform.position, Vector2.down * longitudRaycast, colorRayo);
@@ -161,7 +169,7 @@ public class MovimientoJugador : MonoBehaviour
         {
             animador.Play("JugadorSaltando");
         }
-        else if (Mathf.Abs(fisica.linearVelocity.x) > umbralCarrera)
+        else if (Mathf.Abs(entradaX.x * velocity) > umbralCarrera)
         {
             animador.Play("JugadorCorriendo");
         }
@@ -213,12 +221,12 @@ public class MovimientoJugador : MonoBehaviour
 
     private void MoverJugador()
     {
-        fisica.linearVelocity = new Vector2(entradaX.x * velocity, fisica.linearVelocity.y);
+        fisica.linearVelocity = new Vector2(entradaX.x * velocity + velocidadPlataforma.x, fisica.linearVelocity.y);
         if (saltoPendiente)
         {
             fisica.AddForce(Vector2.up * fuerzaImpulso, ForceMode2D.Impulse);
 
-            if (saltoSonido != null)
+            if (saltoSonido != null && efectoSonido != null)
                 efectoSonido.PlayOneShot(saltoSonido);
         }
 
@@ -230,11 +238,12 @@ public class MovimientoJugador : MonoBehaviour
         if (renderizador == null)
             return;
 
-        if(fisica.linearVelocity.x>0)
+        // Usamos la entrada del jugador (y no la velocidad) para que no se gire al ir sobre una plataforma móvil.
+        if(entradaX.x>0)
         {
             renderizador.flipX = false;
         }
-        else if (fisica.linearVelocity.x<0)
+        else if (entradaX.x<0)
         {
             renderizador.flipX = true;
         }
@@ -254,6 +263,19 @@ public class MovimientoJugador : MonoBehaviour
         fisica.linearVelocity = Vector2.zero;
     }
 
+    // Usado por los Checkpoint: cambia el punto donde reaparece el jugador.
+    public void CambiarSpawnPoint(Transform nuevoSpawnPoint)
+    {
+        if (nuevoSpawnPoint == null) return;
+        spawnPoint = nuevoSpawnPoint;
+    }
+
+    // Usado al derrotar a un enemigo saltando encima.
+    public void Rebotar(float fuerza)
+    {
+        fisica.linearVelocity = new Vector2(fisica.linearVelocity.x, fuerza);
+    }
+
     public void IncrementarPuntos(int cantidad)
     {
         if (cantidad <= 0) return;
@@ -266,7 +288,7 @@ public class MovimientoJugador : MonoBehaviour
         vulnerable = false;
         vidas--;
 
-        if (vidasSonido != null)
+        if (vidasSonido != null && efectoSonido != null)
             efectoSonido.PlayOneShot(vidasSonido);
 
         hud.SetVidas(vidas);
@@ -314,4 +336,5 @@ public class MovimientoJugador : MonoBehaviour
         controlDatos.GuardarResultado(true, puntuacion);
         SceneManager.LoadScene("FinNivel");
     }
+
 }

@@ -3,7 +3,7 @@ using UnityEngine.Rendering.PostProcessing;
 
 
 [RequireComponent(typeof(Rigidbody2D))]
-public class PlataformaMovil : MonoBehaviour
+public class PlataformaMovil : MonoBehaviour, IPlataformaMovil
 {
 
     [SerializeField] private Transform puntoA;
@@ -43,6 +43,9 @@ public class PlataformaMovil : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (puntoA == null || puntoB == null)
+            return;
+
         Vector2 destino = haciaB ? (Vector2)puntoB.position : (Vector2)puntoA.position;
 
         if(Vector2.Distance(fisica.position, destino) <= tolerancia)
@@ -53,6 +56,7 @@ public class PlataformaMovil : MonoBehaviour
 
         Vector2 siguiente = Vector2.MoveTowards(fisica.position, destino, velocidad * Time.fixedDeltaTime);
 
+        Velocidad = (siguiente - fisica.position) / Time.fixedDeltaTime;
         fisica.MovePosition(siguiente);
 
     }

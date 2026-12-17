@@ -18,7 +18,6 @@ public class ControlPowerUp : MonoBehaviour
             AudioSource audioJugador = jugador.GetComponent<AudioSource>();
             if (recogerSonido != null && audioJugador != null)
                 audioJugador.PlayOneShot(recogerSonido);
-            audioJugador.PlayOneShot(recogerSonido);
             Destroy(gameObject);
 
             if (esUltimo)
